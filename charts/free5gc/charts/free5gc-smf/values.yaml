@@ -36,6 +36,8 @@ global:
       setId: ""
       image: "" # Full reference to an SMF image with Kubernetes Lease support.
       backupN4Address: "" # Primary uses global.smf.multus.n4if.ipAddress.
+      externalN4VIP: "" # An external fencer must move this address on the active Pod's n4 interface.
+      sharedNfInstanceId: "" # Stable UUIDv4 for a shared NRF registration.
       mongoSecretName: "" # The Secret must contain a key named uri.
       mongoDatabase: free5gc
     multus:

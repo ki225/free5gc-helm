@@ -37,10 +37,25 @@ data:
 {{- $smf := $.Values.global.smf | default dict }}
 {{- $sset := $smf.sset | default dict }}
 {{- if $sset.enabled }}
+{{- if $sset.externalN4VIP }}
+{{- $hasPool := false }}
+{{- range .configuration.dnnList }}
+{{- if .ueIPv4Pool }}
+{{- $hasPool = true }}
+{{- end }}
+{{- end }}
+{{- if not $hasPool }}
+{{- fail "shared SMF N4 VIP requires at least one UPF dnnList.ueIPv4Pool" }}
+{{- end }}
+{{- end }}
       smfSets:
         {{ $sset.setId | trim | lower | quote }}:
+{{- if $sset.externalN4VIP }}
+          {{ $sset.setId | trim | lower | quote }}: {{ $sset.externalN4VIP | quote }}
+{{- else }}
           {{ $smf.multus.n4if.ipAddress | quote }}: {{ $smf.multus.n4if.ipAddress | quote }}
           {{ $sset.backupN4Address | quote }}: {{ $sset.backupN4Address | quote }}
+{{- end }}
 {{- end }}
 
     gtpu:

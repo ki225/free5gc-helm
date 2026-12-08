@@ -24,6 +24,10 @@
 {{- range $suffix := $members }}
 {{- $n4 := ternary $multus.n4if.ipAddress $sset.backupN4Address (eq $suffix "") }}
 {{- $peer := ternary $sset.backupN4Address $multus.n4if.ipAddress (eq $suffix "") }}
+{{- $endpoint := $n4 }}
+{{- if and $sset.enabled $sset.externalN4VIP }}
+{{- $endpoint = $sset.externalN4VIP }}
+{{- end }}
 {{- if $suffix }}
 ---
 {{- end }}
@@ -40,6 +44,9 @@ data:
       description: SMF initial local configuration
 
     configuration:
+{{- if and $sset.enabled $sset.sharedNfInstanceId }}
+      sharedNfInstanceId: {{ $sset.sharedNfInstanceId | quote }}
+{{- end }}
       serviceNameList:
         {{- $.Values.smf.configuration.serviceNameList | nindent 8 }}
 
@@ -69,8 +76,8 @@ data:
       pfcp:
 {{- if $.Values.global.smf.multus.enabled }}
         nodeID: {{ $n4 }}
-        listenAddr: {{ $n4 }}
-        externalAddr: {{ $n4 }}
+        listenAddr: {{ $endpoint }}
+        externalAddr: {{ $endpoint }}
 {{- else }}
         nodeID: POD_IP_ADDR
         listenAddr: POD_IP_ADDR
@@ -80,8 +87,12 @@ data:
         associationMode: sset
         activeSetLease: true
         smfSetId: {{ $sset.setId | trim | lower | quote }}
+{{- if $sset.externalN4VIP }}
+        sharedN4VIPInterface: n4
+{{- else }}
         ssetPeerAddresses:
           - {{ $peer }}
+{{- end }}
 {{- end }}
 
       {{- include (printf "free5gc-smf.%sConfig" $arch) $ | nindent 6 }}
