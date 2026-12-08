@@ -34,6 +34,14 @@ data:
 {{- end }}
       retransTimeout: 1s # retransmission timeout
       maxRetrans: 3 # the max number of retransmission
+{{- $smf := $.Values.global.smf | default dict }}
+{{- $sset := $smf.sset | default dict }}
+{{- if $sset.enabled }}
+      smfSets:
+        {{ $sset.setId | trim | lower | quote }}:
+          {{ $smf.multus.n4if.ipAddress | quote }}: {{ $smf.multus.n4if.ipAddress | quote }}
+          {{ $sset.backupN4Address | quote }}: {{ $sset.backupN4Address | quote }}
+{{- end }}
 
     gtpu:
       forwarder: gtp5g

@@ -31,6 +31,13 @@ global:
   sbi:
     scheme: http
   smf:
+    sset:
+      enabled: false
+      setId: ""
+      image: "" # Full reference to an SMF image with Kubernetes Lease support.
+      backupN4Address: "" # Primary uses global.smf.multus.n4if.ipAddress.
+      mongoSecretName: "" # The Secret must contain a key named uri.
+      mongoDatabase: free5gc
     multus:
       enabled: false
       n4if:  # PFCP interface (used when multus.enabled=true)

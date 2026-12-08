@@ -39,6 +39,19 @@ helm -n <namespace> uninstall <release-name>
 ## Customized installation
 This chart allows you to customize its installation. The table below shows the parameters that can be modified before installing the chart or when upgrading it as well as their default values.
 
+### Active–standby SMF (SSET)
+
+In the parent chart, set `global.userPlaneArchitecture=single` and enable
+Multus on both the SMF and UPF. Set `global.smf.sset.enabled=true` and configure
+`setId` (an SMF Set FQDN), `image` (a Lease-capable SMF image),
+`backupN4Address` and `mongoSecretName` under `global.smf.sset`. The MongoDB
+Secret must have a key named `uri`. The primary uses
+`global.smf.multus.n4if.ipAddress`. Set `free5gc-upf.upf.image` to a build that
+supports SSET. Reserve both SMF N4 addresses and use two schedulable nodes
+on the same N4 network.
+
+Both members use the same SBI Service. Only the active member reports Ready.
+
 ### Global parameters
 
 | Parameter | Description | Default value |

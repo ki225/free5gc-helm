@@ -29,5 +29,9 @@ spec:
   selector:
     {{- include "free5gc-smf.selectorLabels" $ | nindent 4 }}
     project: {{ $.Values.global.projectName }}
+    {{- if $.Values.global.smf.sset.enabled }}
+    smf-sset: "true"
+    {{- else }}
     nf: {{ .name }}
+    {{- end }}
 {{- end }}

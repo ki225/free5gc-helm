@@ -15,10 +15,22 @@
 {{- if not (or (eq $arch "single") (eq $arch "ulcl")) }}
 {{- fail "global.userPlaneArchitecture must be either single or ulcl" }}
 {{- end }}
+{{- $sset := $.Values.global.smf.sset }}
+{{- $multus := $.Values.global.smf.multus }}
+{{- $members := list "" }}
+{{- if $sset.enabled }}
+{{- $members = append $members "-backup" }}
+{{- end }}
+{{- range $suffix := $members }}
+{{- $n4 := ternary $multus.n4if.ipAddress $sset.backupN4Address (eq $suffix "") }}
+{{- $peer := ternary $sset.backupN4Address $multus.n4if.ipAddress (eq $suffix "") }}
+{{- if $suffix }}
+---
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "free5gc-smf.fullname" $ }}-configmap
+  name: {{ include "free5gc-smf.fullname" $ }}-configmap{{ $suffix }}
   labels:
     app: {{ $.Values.global.projectName }}
 data:
@@ -29,15 +41,15 @@ data:
 
     configuration:
       serviceNameList:
-        {{- .configuration.serviceNameList | nindent 8 }}
+        {{- $.Values.smf.configuration.serviceNameList | nindent 8 }}
 
       sbi:
         scheme: {{ $.Values.global.sbi.scheme }}
         registerIPv4: {{ include "free5gc-smf.fullname" $ }}-service # IP used to register to NRF
         bindingIPv4: 0.0.0.0  # IP used to bind the service
-        port: {{ .service.port }}
+        port: {{ $.Values.smf.service.port }}
         tls:
-          verify: {{ .configuration.sbi.tls.verify }}
+          verify: {{ $.Values.smf.configuration.sbi.tls.verify }}
           key: ./cert/smf.key
           pem: ./cert/smf.pem
 {{- if $.Values.smf.configuration.metrics.enable }}
@@ -53,22 +65,29 @@ data:
 {{- end }}
       nrfUri: {{ $.Values.global.sbi.scheme }}://{{ $.Values.global.nrf.service.name }}:{{ $.Values.global.nrf.service.port }}
       nrfCertPem: ./cert/nrf.pem # NRF Certificate
-      {{- .configuration.urrConfiguration | nindent 6 }}
+      {{- $.Values.smf.configuration.urrConfiguration | nindent 6 }}
       pfcp:
 {{- if $.Values.global.smf.multus.enabled }}
-        nodeID: {{ $.Values.global.smf.multus.n4if.ipAddress }}
-        listenAddr: {{ $.Values.global.smf.multus.n4if.ipAddress }}
-        externalAddr: {{ $.Values.global.smf.multus.n4if.ipAddress }}
+        nodeID: {{ $n4 }}
+        listenAddr: {{ $n4 }}
+        externalAddr: {{ $n4 }}
 {{- else }}
         nodeID: POD_IP_ADDR
         listenAddr: POD_IP_ADDR
         externalAddr: POD_IP_ADDR
 {{- end }}
+{{- if $sset.enabled }}
+        associationMode: sset
+        activeSetLease: true
+        smfSetId: {{ $sset.setId | trim | lower | quote }}
+        ssetPeerAddresses:
+          - {{ $peer }}
+{{- end }}
 
       {{- include (printf "free5gc-smf.%sConfig" $arch) $ | nindent 6 }}
 
     logger:
-      {{- toYaml .configuration.logger | nindent 6 }}
+      {{- toYaml $.Values.smf.configuration.logger | nindent 6 }}
 
 
   uerouting.yaml: |
@@ -85,14 +104,14 @@ data:
 {{- if $.Values.global.smf.multus.enabled }}
     # Multus mode: Static IPs are already configured, run SMF directly
     echo "[wrapper] Multus mode enabled - using static IP configuration"
-    exec ./smf -c {{ .volume.mount }}/smfcfg.yaml -u {{ .volume.mount }}/uerouting.yaml
+    exec ./smf -c {{ $.Values.smf.volume.mount }}/smfcfg.yaml -u {{ $.Values.smf.volume.mount }}/uerouting.yaml
 {{- else }}
     # Dynamic Pod IP mode: Replace placeholders at runtime
     POD_IP=$(hostname -i | awk '{print $1}')
     echo "[wrapper] SMF Pod IP detected: $POD_IP"
 
-    cp {{ .volume.mount }}/smfcfg.yaml /tmp/smfcfg.yaml
-    cp {{ .volume.mount }}/uerouting.yaml /tmp/uerouting.yaml
+    cp {{ $.Values.smf.volume.mount }}/smfcfg.yaml /tmp/smfcfg.yaml
+    cp {{ $.Values.smf.volume.mount }}/uerouting.yaml /tmp/uerouting.yaml
 
     sed -i "s/POD_IP_ADDR/$POD_IP/g" /tmp/smfcfg.yaml
 
@@ -161,5 +180,6 @@ data:
 
     exec ./smf -c /tmp/smfcfg.yaml -u /tmp/uerouting.yaml
 
+{{- end }}
 {{- end }}
 {{- end }}

@@ -24,6 +24,9 @@ userplaneInformation:
     UPF:
       type: UPF
       nodeID: {{ if .Values.global.smf.multus.enabled }}{{ .Values.global.upf.multus.upf.n4if.ipAddress }}{{ else }}UPF_SERVICE_NAME{{ end }}
+      {{- if .Values.global.smf.sset.enabled }}
+      addr: {{ .Values.global.upf.multus.upf.n4if.ipAddress }}
+      {{- end }}
       sNssaiUpfInfos:
         - sNssai:
             sst: 1
