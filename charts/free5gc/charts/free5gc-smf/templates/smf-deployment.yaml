@@ -36,6 +36,14 @@
 {{- if or (eq $primary $backup) (eq $primary $upf) (eq $backup $upf) }}
 {{- fail "SMF SSET requires distinct N4 addresses for both SMFs and the UPF" }}
 {{- end }}
+{{- if $sset.externalN4VIP }}
+{{- if or (not (regexMatch $ipv4 $sset.externalN4VIP)) (eq $sset.externalN4VIP $primary) (eq $sset.externalN4VIP $backup) (eq $sset.externalN4VIP $upf) }}
+{{- fail "global.smf.sset.externalN4VIP must be a reserved IPv4 address distinct from both SMF addresses and the UPF" }}
+{{- end }}
+{{- end }}
+{{- if and $sset.sharedNfInstanceId (not (regexMatch `(?i)^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$` $sset.sharedNfInstanceId)) }}
+{{- fail "global.smf.sset.sharedNfInstanceId must be a UUIDv4" }}
+{{- end }}
 {{- $members = append $members "-backup" }}
 {{- $labels := include "free5gc-smf.selectorLabels" $ | fromYaml }}
 {{- $_ := set $labels "smf-sset" "true" }}
@@ -183,7 +191,8 @@ spec:
           successThreshold: {{ .readinessProbe.successThreshold | default 1 }}
           failureThreshold: {{ .readinessProbe.failureThreshold | default 3 }}
         {{- end }}
-        {{- if .livenessProbe.enabled }}
+        {{- /* A standby waits for the Lease without opening its SBI listener. */}}
+        {{- if and .livenessProbe.enabled (not $sset.enabled) }}
         livenessProbe:
           {{- if .livenessProbe.httpGet }}
           httpGet:

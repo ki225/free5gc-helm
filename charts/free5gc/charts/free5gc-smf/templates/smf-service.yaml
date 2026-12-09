@@ -11,6 +11,10 @@
 # Software description: An open-source project providing Helm charts to deploy 5G components (Core + RAN) on top of Kubernetes
 #
 {{- with .Values.smf }}
+{{- $sset := $.Values.global.smf.sset }}
+{{- if and $sset.externalSbiEndpoints (not (and $sset.enabled $sset.externalN4VIP)) }}
+{{- fail "global.smf.sset.externalSbiEndpoints requires SSET with an external N4 VIP" }}
+{{- end }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -26,12 +30,14 @@ spec:
       targetPort: {{ .service.port }}
       protocol: TCP
       name: http
+  {{- if not $sset.externalSbiEndpoints }}
   selector:
     {{- include "free5gc-smf.selectorLabels" $ | nindent 4 }}
     project: {{ $.Values.global.projectName }}
-    {{- if $.Values.global.smf.sset.enabled }}
+    {{- if $sset.enabled }}
     smf-sset: "true"
     {{- else }}
     nf: {{ .name }}
     {{- end }}
+  {{- end }}
 {{- end }}
