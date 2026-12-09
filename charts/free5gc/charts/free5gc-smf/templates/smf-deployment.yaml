@@ -191,7 +191,8 @@ spec:
           successThreshold: {{ .readinessProbe.successThreshold | default 1 }}
           failureThreshold: {{ .readinessProbe.failureThreshold | default 3 }}
         {{- end }}
-        {{- if .livenessProbe.enabled }}
+        {{- /* A standby waits for the Lease without opening its SBI listener. */}}
+        {{- if and .livenessProbe.enabled (not $sset.enabled) }}
         livenessProbe:
           {{- if .livenessProbe.httpGet }}
           httpGet:

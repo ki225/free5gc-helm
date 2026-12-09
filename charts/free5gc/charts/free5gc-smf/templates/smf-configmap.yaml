@@ -86,6 +86,10 @@ data:
 {{- if $sset.enabled }}
         associationMode: sset
         activeSetLease: true
+{{- with $sset.activeSetTimers }}
+        activeSetTimers:
+          {{- toYaml . | nindent 10 }}
+{{- end }}
         smfSetId: {{ $sset.setId | trim | lower | quote }}
 {{- if $sset.externalN4VIP }}
         sharedN4VIPInterface: n4
