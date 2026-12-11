@@ -104,6 +104,12 @@ data:
         smfSetId: {{ $sset.setId | trim | lower | quote }}
 {{- if $sset.externalN4VIP }}
         sharedN4VIPInterface: n4
+{{- if $sset.podLocalVIP }}
+        n4VIPAgent:
+          socket: /run/smf-ha/agent.sock
+        activeSetEndpointSlice:
+          service: {{ include "free5gc-smf.fullname" $ }}-service
+{{- end }}
 {{- else }}
         ssetPeerAddresses:
           - {{ $peer }}

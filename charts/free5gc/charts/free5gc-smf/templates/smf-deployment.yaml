@@ -169,6 +169,20 @@ spec:
                 key: uri
           - name: SMF_CONTEXT_MONGODB_DATABASE
             value: {{ $sset.mongoDatabase | quote }}
+        {{- if $sset.podLocalVIP }}
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: POD_UID
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.uid
+          - name: NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+        {{- end }}
         readinessProbe:
           httpGet:
             path: /readyz
@@ -215,8 +229,38 @@ spec:
           name: {{ include "free5gc-smf.fullname" $ }}-empty-volume
         - mountPath: {{ .volume.certmount }}
           name: {{ include "free5gc-smf.fullname" $ }}-cert-volume
+        {{- if $sset.podLocalVIP }}
+        - mountPath: /run/smf-ha
+          name: {{ include "free5gc-smf.fullname" $ }}-ha-volume
+        {{- end }}
         resources:
             {{- toYaml .resources | nindent 12 }}
+      {{- if $sset.podLocalVIP }}
+      {{- /* Installs the N4 VIP only while the SMF holds the Lease term, withdraws it
+          when the term ends or the SMF exits, then releases the Lease. */}}
+      - name: n4-vip-agent
+        image: {{ $sset.image | quote }}
+        imagePullPolicy: {{ .image.pullPolicy }}
+        command:
+          - /free5gc/n4agent
+        args:
+          - -socket
+          - /run/smf-ha/agent.sock
+          - -interface
+          - n4
+          - -address
+          - {{ printf "%s/%v" $sset.externalN4VIP $.Values.global.smf.multus.n4network.cidr | quote }}
+        securityContext:
+          runAsUser: 0
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+            add: ["NET_ADMIN", "NET_RAW"]
+        volumeMounts:
+        - mountPath: /run/smf-ha
+          name: {{ include "free5gc-smf.fullname" $ }}-ha-volume
+      {{- end }}
       dnsPolicy: ClusterFirst
       restartPolicy: Always
       nodeSelector:
@@ -242,6 +286,10 @@ spec:
                 mode: 0777
       - name: {{ include "free5gc-smf.fullname" $ }}-empty-volume
         emptyDir: {}
+      {{- if $sset.podLocalVIP }}
+      - name: {{ include "free5gc-smf.fullname" $ }}-ha-volume
+        emptyDir: {}
+      {{- end }}
       - name: {{ include "free5gc-smf.fullname" $ }}-cert-volume
         projected:
           defaultMode: 0400

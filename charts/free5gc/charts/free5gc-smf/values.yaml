@@ -41,6 +41,7 @@ global:
       activeSetTimers: {} # Optional leaseDuration, renewDeadline and retryPeriod (for example 5s, 3s, 500ms).
       eagerTakeover: {} # Optional enabled and concurrency (1-256, default 16): restore sessions right after promotion.
       takeoverEnterpriseId: 0 # Shared by the SMF and UPF; non-zero makes the UPF require the ownership generation on session writes.
+      podLocalVIP: false # The SMF pods install the N4 VIP through a sidecar and publish their own SBI endpoint; no external controller. Requires externalN4VIP and takeoverEnterpriseId.
       externalSbiEndpoints: false # An external controller publishes the sole active SBI EndpointSlice.
       mongoSecretName: "" # The Secret must contain a key named uri.
       mongoDatabase: free5gc
