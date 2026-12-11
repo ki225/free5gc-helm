@@ -15,6 +15,9 @@
 {{- if and $sset.externalSbiEndpoints (not (and $sset.enabled $sset.externalN4VIP)) }}
 {{- fail "global.smf.sset.externalSbiEndpoints requires SSET with an external N4 VIP" }}
 {{- end }}
+{{- if and $sset.podLocalVIP (or (not (and $sset.enabled $sset.externalN4VIP $sset.takeoverEnterpriseId)) $sset.externalSbiEndpoints) }}
+{{- fail "global.smf.sset.podLocalVIP requires SSET with externalN4VIP and takeoverEnterpriseId, and replaces externalSbiEndpoints" }}
+{{- end }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -30,7 +33,7 @@ spec:
       targetPort: {{ .service.port }}
       protocol: TCP
       name: http
-  {{- if not $sset.externalSbiEndpoints }}
+  {{- if not (or $sset.externalSbiEndpoints $sset.podLocalVIP) }}
   selector:
     {{- include "free5gc-smf.selectorLabels" $ | nindent 4 }}
     project: {{ $.Values.global.projectName }}
