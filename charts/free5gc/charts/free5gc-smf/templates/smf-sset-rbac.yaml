@@ -16,7 +16,7 @@ rules:
   - apiGroups: ["coordination.k8s.io"]
     resources: ["leases"]
     resourceNames: [{{ printf "smf-set-%s" (sha256sum $setID) | quote }}]
-    verbs: ["get", "update"]
+    verbs: ["get", "watch", "update"]
 {{- if .Values.global.smf.sset.podLocalVIP }}
   {{- $service := printf "%s-service" (include "free5gc-smf.fullname" .) }}
   - apiGroups: [""]
